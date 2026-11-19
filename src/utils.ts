@@ -363,13 +363,20 @@ export class Utils {
       const names = sortedFiles.split('\n').map(f => f.trim()).filter(f => /\.(png|jpg)$/.test(f));
       const isThumb = (name: string) => name.length > suffix.length + 4 && name.substring(name.length - suffix.length - 4) === suffix + '.jpg';
       const pictures = names.filter(name => !isThumb(name));
-      const keep = new Set(pictures.slice(0, maxFiles));
+      // No Set and no Array.from here: the script runs in the otto interpreter (ES5), which has neither. When this used a Set the cleanup threw at every call,
+      // was only warned about, and deleted nothing: the folder of a device grew to 130 000 files and `ls -t1` of it took 20 s. Plain objects keyed by name do the same.
       const thumbOf = (name: string) => name.replace(/\.png$/, '.jpg');
-      const keptThumbs = new Set(Array.from(keep).map(thumbOf));
+      const keep: { [name: string]: boolean } = {};
+      const keptThumbs: { [name: string]: boolean } = {};
+      const stay = pictures.slice(0, maxFiles);
+      for (let i = 0; i < stay.length; i++) {
+        keep[stay[i]] = true;
+        keptThumbs[thumbOf(stay[i])] = true;
+      }
 
       // the pictures that are too many, and every thumbnail that is not the thumbnail of a picture that stays
       const filesToDelete = names
-        .filter(name => (isThumb(name) ? !keptThumbs.has(name) : !keep.has(name)))
+        .filter(name => (isThumb(name) ? !keptThumbs[name] : !keep[name]))
         .map(name => `${baseFolder}/${name}`);
       if (filesToDelete.length === 0) return;
 
