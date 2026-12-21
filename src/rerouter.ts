@@ -288,11 +288,13 @@ export class Rerouter {
       return;
     }
 
-    let isInApp = this.checkInApp();
+    let isInApp = true;
     let attempts = 0;
     const infiniteRetry = maxRetries === -1;
 
-    while (isInApp && (infiniteRetry || attempts < maxRetries)) {
+    // Always force-stop once: checkInApp only knows whether the app is on top,
+    // the app can still be alive in the background (or just launching)
+    while (attempts === 0 || (isInApp && (infiniteRetry || attempts < maxRetries))) {
       Utils.stopApp(this.rerouterConfig.packageName);
       Utils.sleep(retryDelay);
       isInApp = this.checkInApp();
