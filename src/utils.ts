@@ -111,6 +111,15 @@ export class Utils {
     );
   }
 
+  /**
+   * Is the process of the app alive, on top or not? Only an answer made of pids counts: with no process, or no pidof on the device,
+   * execute returns an empty string or an error text, and this is false.
+   */
+  public static isAppRunning(packageName: string): boolean {
+    const pids = (execute(`pidof ${packageName}`) || '').trim();
+    return /^\d+(\s+\d+)*$/.test(pids);
+  }
+
   public static getCurrentApp(): [string, string] {
     let result = execute('dumpsys window windows').split('mCurrentFocus');
     if (result.length < 2) {
