@@ -288,19 +288,26 @@ export class Rerouter {
       return;
     }
 
-    let isInApp = this.checkInApp();
+    let isStopped = false;
     let attempts = 0;
     const infiniteRetry = maxRetries === -1;
 
-    while (isInApp && (infiniteRetry || attempts < maxRetries)) {
+    // Always force-stop at least once, and look at the process and not only at the screen:
+    // an app that is not on top can still be alive in the background (or just launching)
+    do {
       Utils.stopApp(this.rerouterConfig.packageName);
       Utils.sleep(retryDelay);
-      isInApp = this.checkInApp();
+      isStopped = !Utils.isAppRunning(this.rerouterConfig.packageName) && !this.checkInApp();
       attempts++;
 
-      if (infiniteRetry && attempts > 0 && attempts % 5 === 0) {
+      if (infiniteRetry && !isStopped && attempts % 5 === 0) {
         this.log(`stopApp: still trying after ${attempts} attempts...`);
       }
+    } while (!isStopped && (infiniteRetry || attempts < maxRetries));
+
+    if (!isStopped) {
+      this.warning(`stopApp: app is still running after ${attempts} attempts`);
+      return;
     }
 
     this.log('stopApp: done');
