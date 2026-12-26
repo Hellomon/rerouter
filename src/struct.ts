@@ -154,7 +154,7 @@ export interface RouteConfig {
   beforeActionDelay?: number;
   afterActionDelay?: number;
   priority?: number;
-  debug?: boolean;
+  debug?: boolean; // tell how this route is matched, when logger.logLevel is DEBUG
   /**
    * Callback function executed before this specific route's action.
    * Called when a route matches and is about to execute its action.
@@ -264,6 +264,7 @@ export interface RerouterConfig {
   logger: {
     overrideGlobalConsole: boolean; // if true, this will override global console among all modules
     timezoneOffsetHour: number | undefined;
+    // the rerouter's own lines follow it always, the console of the script when overrideGlobalConsole is true (console.log counts as INFO)
     logLevel: 'ERROR' | 'WARN' | 'INFO' | 'DEBUG' | 'TRACE' | 'ALL';
   };
   conflictRoutesHandler?: ConflictRoutesHandler;

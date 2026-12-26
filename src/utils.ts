@@ -1,6 +1,6 @@
-// FIXME: clear log functions
 import { overrideConsole } from './overrides';
 import { DEFAULT_REROUTER_CONFIG } from './defaults';
+import { console } from './console';
 
 var samsungDeviceKnown = false;
 var samsungDevice = false;

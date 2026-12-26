@@ -21,10 +21,9 @@ const realSet = g.Set;
 const realMap = g.Map;
 const realArrayFrom = Array.from;
 const warned: string[] = [];
-const realWarn = console.warn;
 const realLog = console.log;
-console.warn = (...args: any[]) => { warned.push(args.join(' ')); };
-console.log = () => { /* quiet */ };
+const isWarning = (l: string): boolean => l.startsWith('[Rerouter][WARN] '); // the rerouter writes its warnings through console.log
+console.log = (...args: any[]) => { const l = args.join(' '); if (isWarning(l)) { warned.push(l); } };
 try {
   g.Set = undefined;
   g.Map = undefined;
@@ -44,7 +43,6 @@ try {
   g.Set = realSet;
   g.Map = realMap;
   (Array as any).from = realArrayFrom;
-  console.warn = realWarn;
   console.log = realLog;
 }
 if (failed > 0) {

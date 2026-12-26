@@ -1,4 +1,5 @@
 import type { ConfigValue, RerouterConfig, ScreenConfig, RouteConfig, Page, ConflictRoutesHandler } from './struct';
+import { console } from './console';
 
 // NOTE: we should not use this config, but use rerouter.rerouterConfig instead
 export const DEFAULT_REROUTER_CONFIG: RerouterConfig = {
@@ -17,7 +18,7 @@ export const DEFAULT_REROUTER_CONFIG: RerouterConfig = {
   logger: {
     overrideGlobalConsole: false,
     timezoneOffsetHour: 8,
-    logLevel: 'ALL',
+    logLevel: 'INFO',
   },
   conflictRoutesHandler: undefined,
   saveImageRoot: '/data/media/0/Downloads/', // redroid default download folder

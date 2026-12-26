@@ -33,15 +33,6 @@ const logLevels: Record<LogLevel, number> = {
   ALL: 5,
 };
 
-const levelToMethod: Record<LogLevel, typeof console.log> = {
-  ERROR: originConsole.error,
-  WARN: originConsole.warn,
-  INFO: originConsole.info,
-  DEBUG: originConsole.debug,
-  TRACE: originConsole.trace,
-  ALL: originConsole.log,
-};
-
 /**
  * @description a console with custom log level, print human-readable time with specific timezone offset
  */
@@ -68,7 +59,7 @@ export const overrideConsole: typeof originConsole & {
   doOverrideGlobalConsole: (isOverride: boolean) => void;
 } = {
   timezoneOffsetHour: 8, // taipei timezone
-  logLevel: 'ALL',
+  logLevel: 'INFO',
 
   doOverrideGlobalConsole: (isOverride: boolean) => {
     const c = console as any;
@@ -117,13 +108,13 @@ export const overrideConsole: typeof originConsole & {
     overrideConsole.logLevel = level;
   },
 
-  // override log related method
+  // override log related method. console.log is INFO, so that what the scripts write is shown at INFO
   error: logFactory('ERROR', 'red'),
   warn: logFactory('WARN', 'magenta'),
   info: logFactory('INFO', 'yellow'),
   debug: logFactory('DEBUG', 'cyan'),
   trace: logFactory('TRACE', 'white'),
-  log: logFactory('ALL', 'grey'),
+  log: logFactory('INFO', 'grey'),
 };
 
 function createShadowMethod(self: Console, method: Function) {
@@ -138,11 +129,12 @@ function logFactory(level: LogLevel, color: keyof typeof colors) {
     const header = getHeader(level, color);
 
     const msg = header + trimMessage(message);
-    levelToMethod[level](msg, ...optionalParams);
+    // every level goes out through console.log: console.trace prints nothing in otto
+    originConsole.log(msg, ...optionalParams);
   };
 }
 
-function isEnable(level: LogLevel) {
+export function isEnable(level: LogLevel) {
   return logLevels[overrideConsole.logLevel] >= logLevels[level];
 }
 

@@ -43,11 +43,10 @@ const pngs = () => saved.filter(s => s.path.endsWith('.png'));
 const jpgs = () => saved.filter(s => s.path.endsWith('.jpg'));
 
 const logLines = console.log;
-const warnLines = console.warn;
 const said: string[] = [];
 const warned: string[] = [];
-console.log = (...args: any[]) => { said.push(args.join(' ')); };
-console.warn = (...args: any[]) => { warned.push(args.join(' ')); };
+const isWarning = (l: string): boolean => l.startsWith('[Rerouter][WARN] '); // the rerouter writes its warnings through console.log
+console.log = (...args: any[]) => { const l = args.join(' '); (isWarning(l) ? warned : said).push(l); };
 try {
   check('it is on by default, 160 on the long side, quality 60', DEFAULT_SCREEN_CONFIG.logScreenshotThumbnail === true && DEFAULT_SCREEN_CONFIG.logScreenshotThumbnailSize === 160 && DEFAULT_SCREEN_CONFIG.logScreenshotThumbnailQuality === 60, '');
 
@@ -107,13 +106,13 @@ try {
   const kept = screen.getCvtDevScreenshot();
   failThumb = false;
   check('the picture is saved and the script gets its image', pngs().length === 1 && jpgs().length === 0 && kept.width === 640, '');
-  check('a warning says so', warned.some(w => w.startsWith('Warning in the thumbnail')), warned.join(' | '));
+  check('a warning says so', warned.some(w => w.startsWith('[Rerouter][WARN] Warning in the thumbnail')), warned.join(' | '));
 
   // ---- the line of the log says how much the thumbnails cost
   said.length = 0; saved.length = 0;
   screen = make();
   now += 60000; screen.getCvtDevScreenshot();
-  check('the line has the thumbnails', said.some(l => /^Image log: 1 saved .*; thumbnails 1, \d+ ms each$/.test(l)), said.join(' | '));
+  check('the line has the thumbnails', said.some(l => /^\[Rerouter\]\[INFO\] Image log: 1 saved .*; thumbnails 1, \d+ ms each$/.test(l)), said.join(' | '));
 
   // ---- the cleanup: the pictures are counted, the thumbnails are not, and they go together
   const folder = '/data/media/0/Downloads/dev1';
@@ -138,7 +137,6 @@ try {
   check('the path is the folder of the device', removal.includes(folder + '/'), removal.slice(0, 80));
 } finally {
   console.log = logLines;
-  console.warn = warnLines;
   Date.now = realNow;
 }
 if (failed > 0) {

@@ -1,3 +1,4 @@
+import { console } from './src/console';
 export * from './src/screen';
 export * from './src/rerouter';
 export * from './src/struct';
