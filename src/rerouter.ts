@@ -31,7 +31,7 @@ import 'core-js/es/array/find-index';
 // singleton class
 export class Rerouter {
   public defaultConfig: ConfigValue = DEFAULT_CONFIG_VALUE;
-  public rerouterConfig: RerouterConfig = DEFAULT_REROUTER_CONFIG;
+  public readonly rerouterConfig: RerouterConfig = DEFAULT_REROUTER_CONFIG; // set its fields, do not replace it: other files read DEFAULT_REROUTER_CONFIG, which is this object
   public screenConfig: ScreenConfig = DEFAULT_SCREEN_CONFIG;
   public screen: Screen = new Screen(this.screenConfig);
 
