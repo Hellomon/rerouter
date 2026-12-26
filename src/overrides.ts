@@ -108,13 +108,13 @@ export const overrideConsole: typeof originConsole & {
     overrideConsole.logLevel = level;
   },
 
-  // override log related method. console.log is what the scripts write with: it is shown from INFO on, but keeps its [ALL] tag, the log readers look for it
+  // override log related method. console.log is INFO, so that what the scripts write is shown at INFO
   error: logFactory('ERROR', 'red'),
   warn: logFactory('WARN', 'magenta'),
   info: logFactory('INFO', 'yellow'),
   debug: logFactory('DEBUG', 'cyan'),
   trace: logFactory('TRACE', 'white'),
-  log: logFactory('INFO', 'grey', 'ALL'),
+  log: logFactory('INFO', 'grey'),
 };
 
 function createShadowMethod(self: Console, method: Function) {
@@ -123,10 +123,10 @@ function createShadowMethod(self: Console, method: Function) {
   };
 }
 
-function logFactory(level: LogLevel, color: keyof typeof colors, tag: LogLevel = level) {
+function logFactory(level: LogLevel, color: keyof typeof colors) {
   return (message?: any, ...optionalParams: any[]) => {
     if (!isEnable(level)) return;
-    const header = getHeader(tag, color);
+    const header = getHeader(level, color);
 
     const msg = header + trimMessage(message);
     // every level goes out through console.log: console.trace prints nothing in otto
@@ -143,12 +143,6 @@ export const rerouterLog = {
   warn: ownLogFactory('WARN', 'warn'),
   info: ownLogFactory('INFO', 'info'),
   debug: ownLogFactory('DEBUG', 'debug'),
-  // no tag of its own, for a line that log readers parse from its first word
-  plain: (message: string) => {
-    if (isEnable('INFO')) {
-      console.log(message);
-    }
-  },
 };
 
 function ownLogFactory(level: LogLevel, method: 'error' | 'warn' | 'info' | 'debug') {

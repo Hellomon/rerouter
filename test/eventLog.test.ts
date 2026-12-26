@@ -79,7 +79,7 @@ logEvent('outcome', { name: 'a.b', res: 'ok' });
 check('printed once, begins with the mark', printed.length === 1 && printed[0].indexOf('@ev ') === 0, printed[0]);
 printed.length = 0;
 console.log('plain');
-check('console.log of the script still has its header', printed.length === 1 && /^\[.*\]\[ALL\] plain/.test(printed[0]), printed[0]);
+check('console.log of the script still has its header', printed.length === 1 && /^\[.*\]\[INFO\] plain/.test(printed[0]), printed[0]);
 overrideConsole.doOverrideGlobalConsole(false);
 
 // Rerouter itself writes nothing unless it is asked

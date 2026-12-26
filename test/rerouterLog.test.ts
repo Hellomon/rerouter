@@ -42,7 +42,7 @@ check('the default level is INFO', DEFAULT_REROUTER_CONFIG.logger.logLevel === '
 // not overridden
 overrideConsole.setLogLevel('INFO');
 let got = step();
-check('the line of a step begins with its first word and has the task at the end', got[0] === 'handleMatchedRoute: /home, pages: [home], times: 1, during: 5, task: aTask', got[0]);
+check('the line of a step has the route, the task and the pages', got[0] === '[Rerouter][INFO] handleMatchedRoute: /home, task: aTask, pages: [home], times: 1, during: 5', got[0]);
 check('no DEBUG line at INFO, even of a route with debug', match(true).length === 0);
 overrideConsole.setLogLevel('DEBUG');
 check('a route with debug tells how it is matched at DEBUG', match(true).some(l => l.indexOf('[Rerouter][DEBUG] checkMatchPage[home]') === 0), printed.join(' | '));
@@ -72,9 +72,9 @@ check('and does not leave the console overridden', console.log === scriptLog && 
 overrideConsole.setLogLevel('INFO');
 overrideConsole.doOverrideGlobalConsole(true);
 got = step();
-check('overridden: the step has the time and [ALL], the tag log readers look for', got.length === 1 && /^\[[^\]]+\]\[ALL\] handleMatchedRoute: \/home, pages: \[home\], /.test(got[0]), got.join(' | '));
+check('overridden: the step has the time and the level', got.length === 1 && /^\[[^\]]+\]\[INFO\] \[Rerouter\] handleMatchedRoute: \/home, task: aTask, /.test(got[0]), got.join(' | '));
 got = lines(() => { console.log('script'); console.debug('hidden'); console.warn('careful'); });
-check('overridden: console.log is shown at INFO as [ALL], console.debug is not', got.length === 2 && /\]\[ALL\] script$/.test(got[0]) && /\]\[WARN\] careful$/.test(got[1]), got.join(' | '));
+check('overridden: console.log is shown at INFO, console.debug is not', got.length === 2 && /\]\[INFO\] script$/.test(got[0]) && /\]\[WARN\] careful$/.test(got[1]), got.join(' | '));
 const long = new Array(1500).join('x');
 got = lines(() => r.handleConflictRoutes(long, {}, [], () => {}));
 check('overridden: a warning is one [WARN] [Rerouter] line and is not cut', /\]\[WARN\] \[Rerouter\] a route conflict/.test(got[0]) && got[0].length > 1500, got[0].substring(0, 80));

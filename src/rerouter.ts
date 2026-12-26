@@ -743,9 +743,8 @@ export class Rerouter {
 
   private doActionForRoute(context: RouteContext, image: Image, route: Required<RouteConfig>, matchedPages: Page[], finishRound: (exitTask?: boolean) => void) {
     const pageNames = matchedPages.map(page => page.name).join(', ');
-    // log readers parse this line: add to its end only
-    rerouterLog.plain(
-      `handleMatchedRoute: ${route.path}, pages: [${pageNames}], times: ${context.matchTimes}, during: ${context.matchDuring}, task: ${context.task.name}`
+    rerouterLog.info(
+      `handleMatchedRoute: ${route.path}, task: ${context.task.name}, pages: [${pageNames}], times: ${context.matchTimes}, during: ${context.matchDuring}`
     );
     if (context.matchTimes < route.shouldMatchTimes || context.matchDuring < route.shouldMatchDuring) {
       // should still wait for matching condition
