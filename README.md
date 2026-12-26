@@ -31,3 +31,29 @@ The image log goes round (a fixed number of pictures), so a screen that no route
 - Going round in a circle (a route leads into a screen the script does not know, it presses BACK, the route is there again): when one round of a task has entered the unknown screen from the same route `stuckRepeatEntries` (3) times, the unknown screen is kept after `stuckRepeatAfterSec` (5) seconds instead of 15, and at 4, 20, 60 and 240 times that.
 - Its own limits, not the image log's: `stuckScreenshotMaxFiles` (300, thumbnails not counted) and `stuckScreenshotMaxDays` (14). Nothing has to be told to the devices: what is old, or beyond the number, goes the next time something is kept.
 - With `eventLog` on, the `unknown` event of that moment has `img` = the kept picture and `pin` = `new` or `same`.
+
+## Find something that moves (`Icon`)
+
+A `Page` is a set of colours at fixed places. For what moves or has no fixed place, cut a small picture out of a screenshot of the development size and search it:
+
+```ts
+const iconOrders = new Icon('orders', '<base64 of the PNG>', 0.95); // the threshold is 0.9 when it is not given
+iconOrders.tapOffset = { x: 28, y: 10 }; // optional: tap here, from the middle of the icon
+
+rerouter.addRoute({
+  path: '/home',
+  match: home,
+  action: (context, image) => {
+    const hit = rerouter.findIcon(iconOrders, { image, rect: { x: 0, y: 60, w: 80, h: 200 } });
+    if (hit) {
+      rerouter.screen.tap(hit.tap);
+    }
+  },
+});
+```
+
+- `findIcon` gives the best place or `undefined`, `findIcons` gives all of them, the best first. Hits that are next to each other are one hit.
+- `x`, `y` (the middle of the icon) and `tap` are always the ones of the whole screen, also with `rect`.
+- Options: `image` (the image of the action; without it a screenshot is taken and released), `rect` (search only there), `thres`, `max` (10).
+- The picture of an icon is loaded by its first search and released when Rerouter stops.
+- With `rerouter.debug` on, the best score is logged when nothing is found.

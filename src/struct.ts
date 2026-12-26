@@ -22,13 +22,17 @@ export interface XYRGB {
   match?: boolean;
 }
 
+/** A small picture (a PNG or JPEG as base64, cut from a screenshot of the development size) that is searched on the screen: see Rerouter.findIcon */
 export class Icon {
   public name: string;
   public base64String: string;
-  public image: Image;
+  /** loaded by the first search, undefined when it is not loaded */
+  public image: Image | undefined;
   public thres: number;
   public next?: XY;
   public back?: XY;
+  /** where to tap, from the middle of the icon (IconHit.tap); the middle when it is not set */
+  public tapOffset?: XY;
 
   public constructor(name: string, base64String: string, thres: number | undefined = 0.9, next: XY | undefined = undefined, back: XY | undefined = undefined) {
     this.name = name;
@@ -39,12 +43,39 @@ export class Icon {
   }
 
   public loadImage() {
-    this.image = getImageFromBase64(this.base64String);
+    if (this.image === undefined) {
+      this.image = getImageFromBase64(this.base64String);
+    }
   }
 
   public releaseImage() {
-    releaseImage(this.image);
+    if (this.image !== undefined) {
+      releaseImage(this.image);
+      this.image = undefined; // a released image must not be used again: the next search loads it
+    }
   }
+}
+
+/** A place where an icon was found, in the development size of the whole screen */
+export interface IconHit {
+  icon: Icon;
+  /** the middle of the icon */
+  x: number;
+  y: number;
+  score: number;
+  /** where to tap: the middle, moved by the tapOffset of the icon */
+  tap: XY;
+}
+
+export interface FindIconOptions {
+  /** the screen to search (the image of a route action); it is not released. Without it a screenshot is taken, and released */
+  image?: Image;
+  /** only this part of the screen is searched, which is faster; the hits have the coordinates of the whole screen all the same */
+  rect?: RECT;
+  /** instead of the thres of the icon */
+  thres?: number;
+  /** how many hits findImages may give, 10 when it is not set */
+  max?: number;
 }
 
 export class Page {
