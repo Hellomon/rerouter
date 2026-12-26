@@ -1,5 +1,5 @@
 import type { ConfigValue, RerouterConfig, ScreenConfig, RouteConfig, Page, ConflictRoutesHandler } from './struct';
-import { rerouterLog } from './overrides';
+import { console } from './console';
 
 // NOTE: we should not use this config, but use rerouter.rerouterConfig instead
 export const DEFAULT_REROUTER_CONFIG: RerouterConfig = {
@@ -81,7 +81,7 @@ export const defaultHandleConflictRoutes: ConflictRoutesHandler = ({ isStrictMod
   if (isStrictMode) {
     return new Error(`conflict detected, task: ${taskName}`);
   }
-  rerouterLog.info(`try handle conflict`);
+  console.log(`try handle conflict`);
   finishRound(true);
   keycode('BACK', DEFAULT_SCREEN_CONFIG.actionDuring);
 };

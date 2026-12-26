@@ -2,6 +2,7 @@ import type { ScreenConfig, XY, XYRGB } from './struct';
 import { Utils } from './utils';
 import { DEFAULT_REROUTER_CONFIG } from './defaults';
 import { overrideConsole } from './overrides';
+import { console } from './console';
 
 export class Screen {
   private config: ScreenConfig;

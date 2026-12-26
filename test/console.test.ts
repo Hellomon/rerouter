@@ -1,5 +1,5 @@
 // The log of the rerouter follows logger.logLevel, with the global console overridden or not.
-// FIXME: should use a test framework. Run: npx ts-node --transpile-only test/rerouterLog.test.ts
+// FIXME: should use a test framework. Run: npx ts-node --transpile-only test/console.test.ts
 let failed = 0;
 function check(name: string, ok: boolean, detail: string = '') {
   process.stdout.write((ok ? 'ok   ' : 'FAIL ') + name + ' ' + detail + '\n');

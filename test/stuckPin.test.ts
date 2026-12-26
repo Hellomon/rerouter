@@ -33,10 +33,9 @@ const pngs = () => saved.filter(s => s.path.endsWith('.png'));
 const jpgs = () => saved.filter(s => s.path.endsWith('.jpg'));
 
 const realLog = console.log;
-const realWarn = console.warn;
 const warned: string[] = [];
-console.log = () => {};
-console.warn = (...args: any[]) => { warned.push(args.join(' ')); };
+const isWarning = (l: string): boolean => l.startsWith('[Rerouter][WARN] '); // the rerouter writes its warnings through console.log
+console.log = (...args: any[]) => { const l = args.join(' '); if (isWarning(l)) { warned.push(l); } };
 try {
   check('off by default', DEFAULT_SCREEN_CONFIG.stuckScreenshot === false && DEFAULT_SCREEN_CONFIG.stuckAfterSec === 15 && DEFAULT_SCREEN_CONFIG.stuckScreenshotMaxFiles === 300 && DEFAULT_SCREEN_CONFIG.stuckScreenshotMaxDays === 14 && DEFAULT_SCREEN_CONFIG.stuckRepeatEntries === 3 && DEFAULT_SCREEN_CONFIG.stuckRepeatAfterSec === 5);
 
@@ -97,7 +96,6 @@ try {
   check('a failed save: null and a warning', r === null && warned.length > 0, warned.join('|'));
 } finally {
   console.log = realLog;
-  console.warn = realWarn;
 }
 process.stdout.write(failed ? failed + ' failed\n' : 'stuck pin passed\n');
 process.exit(failed ? 1 : 0);

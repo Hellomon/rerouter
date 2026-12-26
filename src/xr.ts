@@ -1,3 +1,4 @@
+import { console } from './console';
 export const updateGameStatus = (deviceId:string, instanceId:string, status: string): boolean => {
   var encodeKey = '2dbe1483caabfe6d089927dd1b4764a87cf224e2aebe0faa8cad6f5a6a0d4b5faf433b10a16a6e0ff4d1f317adddd22c';
   var decodeKey = xDecodeHex(encodeKey);

@@ -134,31 +134,7 @@ function logFactory(level: LogLevel, color: keyof typeof colors) {
   };
 }
 
-/**
- * The log of the rerouter itself: the only way the rerouter writes a line. It follows logger.logLevel whether the global console is overridden or not.
- */
-export const rerouterLog = {
-  debugEnabled: true, // rerouter.debug
-  error: (...args: any[]) => ownLog('ERROR', overrideConsole.error, args),
-  warn: (...args: any[]) => ownLog('WARN', overrideConsole.warn, args),
-  info: (...args: any[]) => ownLog('INFO', overrideConsole.info, args),
-  debug: (...args: any[]) => {
-    if (rerouterLog.debugEnabled) {
-      ownLog('DEBUG', overrideConsole.debug, args);
-    }
-  },
-};
-
-function ownLog(level: LogLevel, write: (...args: any[]) => void, args: any[]): void {
-  if (!isEnable(level)) return;
-  if ((console as any)._override) {
-    write('[Rerouter]', ...args); // the time and the level are in the header
-  } else {
-    console.log(`[Rerouter][${level}]`, ...args);
-  }
-}
-
-function isEnable(level: LogLevel) {
+export function isEnable(level: LogLevel) {
   return logLevels[overrideConsole.logLevel] >= logLevels[level];
 }
 
