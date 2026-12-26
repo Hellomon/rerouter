@@ -33,15 +33,6 @@ const logLevels: Record<LogLevel, number> = {
   ALL: 5,
 };
 
-const levelToMethod: Record<LogLevel, typeof console.log> = {
-  ERROR: originConsole.error,
-  WARN: originConsole.warn,
-  INFO: originConsole.info,
-  DEBUG: originConsole.debug,
-  TRACE: originConsole.trace,
-  ALL: originConsole.log,
-};
-
 /**
  * @description a console with custom log level, print human-readable time with specific timezone offset
  */
@@ -68,7 +59,7 @@ export const overrideConsole: typeof originConsole & {
   doOverrideGlobalConsole: (isOverride: boolean) => void;
 } = {
   timezoneOffsetHour: 8, // taipei timezone
-  logLevel: 'ALL',
+  logLevel: 'INFO',
 
   doOverrideGlobalConsole: (isOverride: boolean) => {
     const c = console as any;
@@ -117,13 +108,13 @@ export const overrideConsole: typeof originConsole & {
     overrideConsole.logLevel = level;
   },
 
-  // override log related method
+  // override log related method. console.log is what the scripts write with: it is shown from INFO on, but keeps its [ALL] tag, the log readers look for it
   error: logFactory('ERROR', 'red'),
   warn: logFactory('WARN', 'magenta'),
   info: logFactory('INFO', 'yellow'),
   debug: logFactory('DEBUG', 'cyan'),
   trace: logFactory('TRACE', 'white'),
-  log: logFactory('ALL', 'grey'),
+  log: logFactory('INFO', 'grey', 'ALL'),
 };
 
 function createShadowMethod(self: Console, method: Function) {
@@ -132,13 +123,42 @@ function createShadowMethod(self: Console, method: Function) {
   };
 }
 
-function logFactory(level: LogLevel, color: keyof typeof colors) {
+function logFactory(level: LogLevel, color: keyof typeof colors, tag: LogLevel = level) {
   return (message?: any, ...optionalParams: any[]) => {
     if (!isEnable(level)) return;
-    const header = getHeader(level, color);
+    const header = getHeader(tag, color);
 
     const msg = header + trimMessage(message);
-    levelToMethod[level](msg, ...optionalParams);
+    // every level goes out through console.log: console.trace prints nothing in otto
+    originConsole.log(msg, ...optionalParams);
+  };
+}
+
+/**
+ * The log of the rerouter itself. It follows logger.logLevel whether the global console is overridden or not:
+ * overridden, a line has the time and the level like every other line; not overridden, it is a plain console.log line.
+ */
+export const rerouterLog = {
+  error: ownLogFactory('ERROR', 'error'),
+  warn: ownLogFactory('WARN', 'warn'),
+  info: ownLogFactory('INFO', 'info'),
+  debug: ownLogFactory('DEBUG', 'debug'),
+  // no tag of its own, for a line that log readers parse from its first word
+  plain: (message: string) => {
+    if (isEnable('INFO')) {
+      console.log(message);
+    }
+  },
+};
+
+function ownLogFactory(level: LogLevel, method: 'error' | 'warn' | 'info' | 'debug') {
+  return (...args: any[]) => {
+    if (!isEnable(level)) return;
+    if ((console as any)._override) {
+      overrideConsole[method]('[Rerouter]', ...args);
+    } else {
+      console.log(`[Rerouter][${level}]`, ...args);
+    }
   };
 }
 

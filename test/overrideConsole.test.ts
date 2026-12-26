@@ -19,11 +19,11 @@ function testInfoLevel() {
   overrideConsole.error('error');
   overrideConsole.warn('warn');
   overrideConsole.info('info');
+  overrideConsole.log('log');
 
   // no output below
   overrideConsole.debug('debug');
   overrideConsole.trace('trace');
-  overrideConsole.log('log');
 }
 
 function testAllLevel() {

@@ -3,17 +3,16 @@ import { Screen } from './screen';
 import { Utils } from './utils';
 import { updateGameStatus as xrUpdateGameStatus, sendActivityLog as xrSendActivityLog, sendLog as xrSendLog } from './xr';
 
-import { overrideConsole } from './overrides';
+import { overrideConsole, rerouterLog } from './overrides';
 import { setEventRouteProvider, setEventTaskProvider, writeEvent } from './eventLog';
 import { DEFAULT_REROUTER_CONFIG, DEFAULT_SCREEN_CONFIG, DEFAULT_CONFIG_VALUE, defaultHandleConflictRoutes } from './defaults';
 
 import 'core-js/es/object/assign';
 import 'core-js/es/array/find-index';
 
-// FIXME: clean up log related logic
 // singleton class
 export class Rerouter {
-  public debug: boolean = true;
+  public debug: boolean = true; // false hides the DEBUG lines of the rerouter whatever logger.logLevel is
   public defaultConfig: ConfigValue = DEFAULT_CONFIG_VALUE;
   public rerouterConfig: RerouterConfig = DEFAULT_REROUTER_CONFIG;
   public screenConfig: ScreenConfig = DEFAULT_SCREEN_CONFIG;
@@ -79,6 +78,10 @@ export class Rerouter {
    * Recalculate some value like device width or height in screenConfig
    */
   private init(): void {
+    overrideConsole.setLogLevel(this.rerouterConfig.logger.logLevel);
+    overrideConsole.setTimezoneOffsetHour(this.rerouterConfig.logger.timezoneOffsetHour);
+    overrideConsole.doOverrideGlobalConsole(this.rerouterConfig.logger.overrideGlobalConsole);
+
     // sort routes by priority
     this.routes.sort((a, b) => b.priority - a.priority);
     // check and calculate screen config
@@ -91,12 +94,8 @@ export class Rerouter {
     this.screenConfig.deviceHeight = this.screenConfig.deviceHeight || dHeight;
     this.screenConfig.screenWidth = this.screenConfig.screenWidth || dWidth;
     this.screenConfig.screenHeight = this.screenConfig.screenHeight || dHeight;
-    this.log(`screenWidth: ${this.screenConfig.screenWidth}, screenHeight: ${this.screenConfig.screenHeight}`);
+    this.logDebug(true, `screenWidth: ${this.screenConfig.screenWidth}, screenHeight: ${this.screenConfig.screenHeight}`);
     (this.screenConfig as any).logScreenshotFolder = this.rerouterConfig.deviceId; // Type assertion to bypass readonly restriction
-
-    overrideConsole.setLogLevel(this.rerouterConfig.logger.logLevel);
-    overrideConsole.setTimezoneOffsetHour(this.rerouterConfig.logger.timezoneOffsetHour);
-    overrideConsole.doOverrideGlobalConsole(this.rerouterConfig.logger.overrideGlobalConsole);
 
     // new screen if screen config changed
     this.screen = new Screen(this.screenConfig);
@@ -115,7 +114,7 @@ export class Rerouter {
 
     // If it exists, log a warning and decide what to do next
     if (existingRouteIndex !== -1) {
-      this.warning(`A route with the path '${config.path}' already exists. Duplicate route will not be added.`);
+      rerouterLog.warn(`A route with the path '${config.path}' already exists. Duplicate route will not be added.`);
 
       // Option 1: Update the existing route with the new configuration
       // this.routes[existingRouteIndex] = this.wrapRouteConfigWithDefault(config);
@@ -192,7 +191,7 @@ export class Rerouter {
     // Check if a task with the same name already exists
     for (let i = 0; i < this.tasks.length; i++) {
       if (this.tasks[i].name === config.name) {
-        this.warning(`A task with the name '${config.name}' already exists. Duplicate task will not be added.`);
+        rerouterLog.warn(`A task with the name '${config.name}' already exists. Duplicate task will not be added.`);
         return;
       }
     }
@@ -214,23 +213,23 @@ export class Rerouter {
     this.rerouterConfig.packageName = packageName;
     // check tasks
     if (this.tasks.length === 0) {
-      this.log(`Rerouter start failed, no tasks ...`);
+      rerouterLog.warn(`Rerouter start failed, no tasks ...`);
       return;
     }
 
     this.init();
-    this.log(`Rerouter started ...`);
+    rerouterLog.info(`Rerouter started ...`);
     // task controller
     this.running = true;
     this.startTaskLoop();
-    this.log(`Rerouter stopped ...`);
+    rerouterLog.info(`Rerouter stopped ...`);
   }
 
   /**
    * stop Rerouter
    */
   public stop(): void {
-    this.log(`Rerouter stop called, trying to stop task loop`);
+    rerouterLog.info(`Rerouter stop called, trying to stop task loop`);
     this.running = false;
     if (this.routeContext !== null) {
       this.routeContext.scriptRunning = false;
@@ -248,10 +247,10 @@ export class Rerouter {
   }
 
   public startApp(maxRetries: number = 3, retryDelay: number = 3000): void {
-    this.log('startApp: start');
+    rerouterLog.info('startApp: start');
 
     if (!this.rerouterConfig.packageName) {
-      this.log(`Rerouter start app failed, no packageName ...`);
+      rerouterLog.warn(`Rerouter start app failed, no packageName ...`);
       return;
     }
 
@@ -266,11 +265,11 @@ export class Rerouter {
       attempts++;
 
       if (infiniteRetry && attempts > 0 && attempts % 5 === 0) {
-        this.log(`startApp: still trying after ${attempts} attempts...`);
+        this.logDebug(true, `startApp: still trying after ${attempts} attempts...`);
       }
     }
 
-    this.log('startApp: done');
+    rerouterLog.info('startApp: done');
   }
   /** `reason` (new, optional): with it the monitor gets a `restart` event that says why; without it nothing changes for a caller that does not give one. */
   public stopApp(maxRetries: number = 3, retryDelay: number = 3000, reason?: string): void {
@@ -281,10 +280,10 @@ export class Rerouter {
   }
 
   private doStopApp(maxRetries: number, retryDelay: number): void {
-    this.log('stopApp: start');
+    rerouterLog.info('stopApp: start');
 
     if (!this.rerouterConfig.packageName) {
-      this.log(`Rerouter stop app failed, no packageName ...`);
+      rerouterLog.warn(`Rerouter stop app failed, no packageName ...`);
       return;
     }
 
@@ -301,16 +300,16 @@ export class Rerouter {
       attempts++;
 
       if (infiniteRetry && !isStopped && attempts % 5 === 0) {
-        this.log(`stopApp: still trying after ${attempts} attempts...`);
+        this.logDebug(true, `stopApp: still trying after ${attempts} attempts...`);
       }
     } while (!isStopped && (infiniteRetry || attempts < maxRetries));
 
     if (!isStopped) {
-      this.warning(`stopApp: app is still running after ${attempts} attempts`);
+      rerouterLog.warn(`stopApp: app is still running after ${attempts} attempts`);
       return;
     }
 
-    this.log('stopApp: done');
+    rerouterLog.info('stopApp: done');
   }
 
   public stopEmulator(reason?: string): void {
@@ -344,7 +343,7 @@ export class Rerouter {
       this.screen.tap(next);
     } else {
       const name = (page && page.name) || (this.activeMatch && this.activeMatch.name) || 'unknown';
-      this.warning(`${name} action == goNext, but no next xy`);
+      rerouterLog.warn(`${name} action == goNext, but no next xy`);
     }
   }
 
@@ -357,7 +356,7 @@ export class Rerouter {
       this.screen.tap(back);
     } else {
       const name = (page && page.name) || (this.activeMatch && this.activeMatch.name) || 'unknown';
-      this.warning(`${name} action == goBack, but no back xy`);
+      rerouterLog.warn(`${name} action == goBack, but no back xy`);
     }
   }
 
@@ -389,7 +388,7 @@ export class Rerouter {
     if (typeof page === 'string') {
       const p = this.getPageByName(page);
       if (p === null) {
-        this.warning(`isPageMatchImage ${page} not exist`);
+        rerouterLog.warn(`isPageMatchImage ${page} not exist`);
         return false;
       }
       page = p;
@@ -438,7 +437,7 @@ export class Rerouter {
   public isRouteMatchImage(route: RouteConfig | string, image: Image): boolean {
     const routeConfig = this.getRouteConfig(route);
     if (routeConfig === null) {
-      this.warning(`isRouteMatchImage ${route} not exist`);
+      rerouterLog.warn(`isRouteMatchImage ${route} not exist`);
       return false;
     }
     const filledRouteConfig = this.wrapRouteConfigWithDefault(routeConfig);
@@ -484,7 +483,7 @@ export class Rerouter {
         matchedNames.push(match.name);
       }
     });
-    this.log(`current match: `, matchedNames);
+    this.logDebug(true, `current match: `, matchedNames);
     releaseImage(image);
     return matchedNames;
   }
@@ -537,7 +536,7 @@ export class Rerouter {
       const now = Date.now();
       const isTaskRunFirstTime = task.lastRunTime === 0;
       if (now - task.lastRunTime <= task.config.minRoundInterval && !isTaskRunFirstTime) {
-        this.log(`Task: ${task.name} during: ${now - task.lastRunTime} <= minRoundInterval, skip`);
+        this.logDebug(true, `Task: ${task.name} during: ${now - task.lastRunTime} <= minRoundInterval, skip`);
         Utils.sleep(this.rerouterConfig.taskDelay);
         continue;
       }
@@ -552,34 +551,34 @@ export class Rerouter {
       // Execute global beforeTask callback if defined
       let globalSkipRoute = false;
       if (this.globalBeforeTaskAction !== null) {
-        this.log(`Global beforeTask executing for task: ${task.name}`);
+        this.logDebug(true, `Global beforeTask executing for task: ${task.name}`);
         try {
           if (this.globalBeforeTaskAction(task) === 'skipRouteLoop') {
             globalSkipRoute = true;
           }
         } catch (error) {
-          this.warning(`Global beforeTask callback error for task: ${task.name}`, error);
+          rerouterLog.warn(`Global beforeTask callback error for task: ${task.name}`, error);
         }
       }
 
       for (let i = 0; i < task.config.maxTaskRunTimes && this.running && !exitTask; i++) {
-        this.log(`Task: ${task.name} run ${task.runTimes}`);
+        rerouterLog.info(`Task: ${task.name} run ${task.runTimes}`);
         let skipRoute = globalSkipRoute;
         if (task.config.beforeTask !== null) {
-          this.log(`Task: ${task.name} run ${task.runTimes} do beforeTask()`);
+          this.logDebug(true, `Task: ${task.name} run ${task.runTimes} do beforeTask()`);
           if (task.config.beforeTask(task) === 'skipRouteLoop') {
             skipRoute = true;
           }
         }
 
         if (skipRoute) {
-          this.log(`Task: ${task.name} run ${task.runTimes} skipRouteLoop`);
+          rerouterLog.info(`Task: ${task.name} run ${task.runTimes} skipRouteLoop`);
         } else {
           exitTask = this.startRouteLoop(task);
         }
 
         if (task.config.afterTask !== null) {
-          this.log(`Task: ${task.name} run ${task.runTimes} do afterTask()`);
+          this.logDebug(true, `Task: ${task.name} run ${task.runTimes} do afterTask()`);
           task.config.afterTask(task);
         }
 
@@ -587,18 +586,18 @@ export class Rerouter {
         task.lastRunTime = now;
         const during = now - task.startTime;
         if (task.config.maxTaskDuring > 0 && during >= task.config.maxTaskDuring) {
-          this.log(`Task: ${task.name} taskDuring: ${during}/${task.config.maxTaskDuring} reached, stop`);
+          rerouterLog.info(`Task: ${task.name} taskDuring: ${during}/${task.config.maxTaskDuring} reached, stop`);
           break;
         }
       }
 
       // Execute global afterTask callback if defined
       if (this.globalAfterTaskAction !== null) {
-        this.log(`Global afterTask executing for task: ${task.name}`);
+        this.logDebug(true, `Global afterTask executing for task: ${task.name}`);
         try {
           this.globalAfterTaskAction(task);
         } catch (error) {
-          this.warning(`Global afterTask callback error for task: ${task.name}`, error);
+          rerouterLog.warn(`Global afterTask callback error for task: ${task.name}`, error);
         }
       }
 
@@ -626,7 +625,7 @@ export class Rerouter {
     const finishRoundFunc = (exitTask: boolean = false) => {
       routeLoop = false;
       exitTaskResult = exitTask;
-      this.log(`finish round: ${this.routeContext?.task.name}; exitTask: ${exitTask}`);
+      rerouterLog.info(`finish round: ${this.routeContext?.task.name}; exitTask: ${exitTask}`);
     };
     // pointer for short code
     const context = this.routeContext;
@@ -640,14 +639,14 @@ export class Rerouter {
       // check task.autoStop
       const taskRunDuring = now - task.startTime;
       if (task.config.forceStop && taskRunDuring > task.config.maxTaskDuring && task.config.maxTaskDuring > 0) {
-        this.log(`Task ${task.name} AutoStop, exceed taskRunDuring`);
+        rerouterLog.info(`Task ${task.name} AutoStop, exceed taskRunDuring`);
         break;
       }
 
       // check isAppOn or auto launch it
       if (this.rerouterConfig.autoLaunchApp) {
         if (!this.checkInApp()) {
-          this.log(`AppIsNotStarted, startApp ${this.rerouterConfig.packageName}`);
+          rerouterLog.info(`AppIsNotStarted, startApp ${this.rerouterConfig.packageName}`);
 
           // Execute before start app action
           if (this.beforeStartAppRouteAction !== null) {
@@ -743,10 +742,11 @@ export class Rerouter {
   }
 
   private doActionForRoute(context: RouteContext, image: Image, route: Required<RouteConfig>, matchedPages: Page[], finishRound: (exitTask?: boolean) => void) {
-    // TODO fix me, currently force print route.path
     const pageNames = matchedPages.map(page => page.name).join(', ');
-    console.log(`handleMatchedRoute: ${route.path}, pages: [${pageNames}], times: ${context.matchTimes}, during: ${context.matchDuring}`);
-    // this.logImpl(route.debug, `handleMatchedRoute: ${route.path}, times: ${context.matchTimes}, during: ${context.matchDuring}`);
+    // log readers parse this line: add to its end only
+    rerouterLog.plain(
+      `handleMatchedRoute: ${route.path}, pages: [${pageNames}], times: ${context.matchTimes}, during: ${context.matchDuring}, task: ${context.task.name}`
+    );
     if (context.matchTimes < route.shouldMatchTimes || context.matchDuring < route.shouldMatchDuring) {
       // should still wait for matching condition
       return;
@@ -758,21 +758,21 @@ export class Rerouter {
     try {
       // Execute global beforeRoute callback if defined
       if (this.globalBeforeRouteAction !== null) {
-        this.logImpl(route.debug, `Global beforeRoute executing for route: ${route.path}`);
+        this.logDebug(route.debug, `Global beforeRoute executing for route: ${route.path}`);
         try {
           this.globalBeforeRouteAction(context, image, matchedPages);
         } catch (error) {
-          this.warning(`Global beforeRoute callback error for route: ${route.path}`, error);
+          rerouterLog.warn(`Global beforeRoute callback error for route: ${route.path}`, error);
         }
       }
 
       // Execute beforeRoute callback if defined
       if (route.beforeRoute !== null) {
-        this.logImpl(route.debug, `Route: ${route.path} executing beforeRoute callback`);
+        this.logDebug(route.debug, `Route: ${route.path} executing beforeRoute callback`);
         try {
           route.beforeRoute(context, image, matchedPages);
         } catch (error) {
-          this.warning(`Route: ${route.path} beforeRoute callback error:`, error);
+          rerouterLog.warn(`Route: ${route.path} beforeRoute callback error:`, error);
         }
       }
 
@@ -791,7 +791,7 @@ export class Rerouter {
           route.action(context, image, matchedPages, finishRound);
         }
       } catch (error) {
-        this.warning(`Route: ${route.path} action execution error:`, error);
+        rerouterLog.warn(`Route: ${route.path} action execution error:`, error);
       }
       // how many times the action of the route that stays was done, and how long it took (see checkStay): measured here, nobody has to say it
       this.stayActions++;
@@ -801,21 +801,21 @@ export class Rerouter {
 
       // Execute afterRoute callback if defined
       if (route.afterRoute !== null) {
-        this.logImpl(route.debug, `Route: ${route.path} executing afterRoute callback`);
+        this.logDebug(route.debug, `Route: ${route.path} executing afterRoute callback`);
         try {
           route.afterRoute(context, image, matchedPages);
         } catch (error) {
-          this.warning(`Route: ${route.path} afterRoute callback error:`, error);
+          rerouterLog.warn(`Route: ${route.path} afterRoute callback error:`, error);
         }
       }
 
       // Execute global afterRoute callback if defined
       if (this.globalAfterRouteAction !== null) {
-        this.logImpl(route.debug, `Global afterRoute executing for route: ${route.path}`);
+        this.logDebug(route.debug, `Global afterRoute executing for route: ${route.path}`);
         try {
           this.globalAfterRouteAction(context, image, matchedPages);
         } catch (error) {
-          this.warning(`Global afterRoute callback error for route: ${route.path}`, error);
+          rerouterLog.warn(`Global afterRoute callback error for route: ${route.path}`, error);
         }
       }
     } finally {
@@ -847,7 +847,7 @@ export class Rerouter {
 
       const { isMatched, matchedPages } = this.isMatchRouteImpl(image, rotation, route, taskName);
       if (isMatched) {
-        this.logImpl(
+        this.logDebug(
           route.debug,
           'current match:',
           matchedPages.map(p => p.name)
@@ -882,7 +882,7 @@ export class Rerouter {
       .join('\n');
 
     const warningMsg = `a route conflict when in Task: "${taskName}", details: \n${matchDetails}`;
-    this.warning(warningMsg);
+    rerouterLog.warn(warningMsg);
 
     if (this.rerouterConfig.debugSlackUrl !== '') {
       Utils.sendSlackMessage(this.rerouterConfig.debugSlackUrl, 'Conflict Routes Report', `${DEFAULT_REROUTER_CONFIG.deviceId} just logged ${warningMsg}`);
@@ -927,7 +927,7 @@ export class Rerouter {
   } {
     // check rotation
     if (route.rotation !== rotation) {
-      this.logImpl(route.debug, `findMatchedRoute ${route.path} not match rotation, skip`);
+      this.logDebug(route.debug, `findMatchedRoute ${route.path} not match rotation, skip`);
       return { isMatched: false, matchedPages: [] };
     }
     let isMatched = false;
@@ -951,9 +951,9 @@ export class Rerouter {
     // check route.isMatch function
     if (!isMatched && route.customMatch !== null) {
       isMatched = route.customMatch(taskName, image);
-      this.logImpl(route.debug, `findMatchedRoute ${route.path} isMatch() => ${isMatched}`);
+      this.logDebug(route.debug, `findMatchedRoute ${route.path} isMatch() => ${isMatched}`);
     }
-    this.logImpl(route.debug, `findMatchedRoute ${route.path} match: ${isMatched}, firstPage: ${matchedPages[0]?.name}`);
+    this.logDebug(route.debug, `findMatchedRoute ${route.path} match: ${isMatched}, firstPage: ${matchedPages[0]?.name}`);
 
     return {
       isMatched,
@@ -964,7 +964,7 @@ export class Rerouter {
   private isMatchPageImpl(image: Image, page: Page, parentThres: number, debug: boolean): boolean {
     const pageThres = page.thres;
     let isSame = true;
-    this.logImpl(debug, `checkMatchPage[${page.name}]`);
+    this.logDebug(debug, `checkMatchPage[${page.name}]`);
 
     for (let i = 0; isSame && i < page.points.length; i++) {
       const point = page.points[i];
@@ -975,7 +975,7 @@ export class Rerouter {
       const isPointColorMatch = score >= thres === shouldMatch;
       if (!isPointColorMatch) {
         isSame = false;
-        this.logImpl(
+        this.logDebug(
           debug,
           `point[${i}] match false: score: ${score}, thres: ${thres}\n`,
           `expect: ${Utils.formatXYRGB(point)}\n`,
@@ -984,7 +984,7 @@ export class Rerouter {
       }
     }
 
-    this.logImpl(debug, `checkMatchPage[${page.name}][match: ${isSame}]`);
+    this.logDebug(debug, `checkMatchPage[${page.name}][match: ${isSame}]`);
     return isSame;
   }
 
@@ -996,7 +996,7 @@ export class Rerouter {
     for (let i = 0; i < groupPage.pages.length; i++) {
       const page = groupPage.pages[i];
       const isPageMatch = this.isMatchPageImpl(image, page, thres, debug);
-      this.logImpl(debug, `checkMatchGroupPage: ${groupPage.name}, page[${i}]: ${page.name} match: ${isPageMatch}`);
+      this.logDebug(debug, `checkMatchGroupPage: ${groupPage.name}, page[${i}]: ${page.name} match: ${isPageMatch}`);
 
       if (isPageMatch) {
         matchedPages.push(page);
@@ -1015,15 +1015,11 @@ export class Rerouter {
     return matchedPages;
   }
 
-  private log(...args: any[]): void {
-    this.logImpl(this.debug, ...args);
-  }
-  private logImpl(debug: boolean, ...args: any[]): void {
-    if (!debug || !this.debug) {
-      return;
+  /** a DEBUG line. on: the debug of the route the line is about, so that one route can be looked at alone */
+  private logDebug(on: boolean, ...args: any[]): void {
+    if (on && this.debug) {
+      rerouterLog.debug(...args);
     }
-    // only log when debug + this.debug is true
-    console.log('[Rerouter][debug]', ...args);
   }
 
   /** the `unknown` event of a step, the screen kept at the moments of a long stretch, and the odd of it. A screen that keeps changing (a fight) is told as it is and not kept. */
@@ -1183,10 +1179,6 @@ export class Rerouter {
     writeEvent(name, all);
   }
 
-  private warning(...args: any[]): void {
-    console.log('[Rerouter][warning]', ...args);
-  }
-
   public updateGameStatus(status: GameStatus): boolean {
     this.localGameStatus = status; // Update local status first
 
@@ -1196,7 +1188,7 @@ export class Rerouter {
 
     // If instanceId or deviceId is empty, skip updating cloud status
     if (!this.rerouterConfig.instanceId || !this.rerouterConfig.deviceId) {
-      console.warn('Instance ID or Device ID is empty. Skipping cloud status update.');
+      rerouterLog.warn('Instance ID or Device ID is empty. Skipping cloud status update.');
       return true; // Local update is considered successful
     }
 
@@ -1205,7 +1197,7 @@ export class Rerouter {
     }
 
     if (this.rerouterConfig.deviceId === '' || this.rerouterConfig.instanceId === '') {
-      console.log(`deviceId or instanceId is empty, cannot update game status`);
+      rerouterLog.warn(`deviceId or instanceId is empty, cannot update game status`);
       return false;
     }
 
@@ -1239,7 +1231,7 @@ export class Rerouter {
   public sendActivityLog(category: string, base64Image: string, msg: string): boolean {
     // If instanceId is empty, skip sending activity log
     if (!this.rerouterConfig.instanceId) {
-      console.warn('Instance ID is empty. Skipping activity log sending.');
+      rerouterLog.warn('Instance ID is empty. Skipping activity log sending.');
       return false;
     }
 
@@ -1247,7 +1239,7 @@ export class Rerouter {
       xrSendActivityLog(this.rerouterConfig.instanceId, category, base64Image, msg);
       return true;
     } catch (error) {
-      console.error('Failed to send activity log:', error);
+      rerouterLog.error('Failed to send activity log:', error);
       return false;
     }
   }
@@ -1259,7 +1251,7 @@ export class Rerouter {
       xrSendLog(channel, level, title, message);
       return true;
     } catch (error) {
-      console.error('Failed to send log:', error);
+      rerouterLog.error('Failed to send log:', error);
       return false;
     }
   }
@@ -1288,10 +1280,10 @@ export class Rerouter {
 
     const currentImage = this.screen.getCvtDevScreenshot();
     const score = getIdentityScore(currentImage, this.lastScreenshotImage);
-    console.log(`checkScreenFrozen: score: ${score}`);
+    this.logDebug(true, `checkScreenFrozen: score: ${score}`);
     if (score > 0.999) {
       this.screenFrozenTimes++;
-      console.log(`Screen is frozen, times ${this.screenFrozenTimes}`);
+      rerouterLog.info(`Screen is frozen, times ${this.screenFrozenTimes}`);
     } else {
       this.screenFrozenTimes = 0;
     }
@@ -1299,7 +1291,7 @@ export class Rerouter {
     this.lastScreenshotImage = currentImage;
 
     if (this.screenFrozenTimes >= 10) {
-      console.log(`Screen is frozen for more than 10 times (minutes), restarting emulator... ${this.screenFrozenTimes}`);
+      rerouterLog.warn(`Screen is frozen for more than 10 times (minutes), restarting emulator... ${this.screenFrozenTimes}`);
       releaseImage(this.lastScreenshotImage);
       this.sendLog('Rerouter', 'info', 'ScreenFrozen', 'Screen is frozen for more than 10 times (minutes), restarting emulator...');
       this.stopEmulator('screen-frozen');
@@ -1310,13 +1302,13 @@ export class Rerouter {
     const minutes = Math.floor(this.screen.getFrozenSeconds() / 60);
     if (minutes > this.screenFrozenTimes) {
       this.screenFrozenTimes = minutes;
-      console.log(`Screen is frozen, times ${this.screenFrozenTimes}`);
+      rerouterLog.info(`Screen is frozen, times ${this.screenFrozenTimes}`);
     } else if (minutes === 0) {
       this.screenFrozenTimes = 0;
     }
 
     if (this.screenFrozenTimes >= 10) {
-      console.log(`Screen is frozen for more than 10 times (minutes), restarting emulator... ${this.screenFrozenTimes}`);
+      rerouterLog.warn(`Screen is frozen for more than 10 times (minutes), restarting emulator... ${this.screenFrozenTimes}`);
       this.sendLog('Rerouter', 'info', 'ScreenFrozen', 'Screen is frozen for more than 10 times (minutes), restarting emulator...');
       this.stopEmulator('screen-frozen');
     }

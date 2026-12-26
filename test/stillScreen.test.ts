@@ -1,6 +1,7 @@
 import { Screen } from '../src/screen';
 import { DEFAULT_REROUTER_CONFIG, DEFAULT_SCREEN_CONFIG } from '../src/defaults';
 import { rerouter } from '../src/rerouter';
+import { overrideConsole } from '../src/overrides';
 
 // FIXME: should use a test framework. Run: npx ts-node --transpile-only test/stillScreen.test.ts
 let failed = 0;
@@ -69,7 +70,7 @@ try {
   frozen = 30; r.checkScreenFrozen();
   check('less than a minute: nothing', said.length === 0 && stops === 0, said.join(' | '));
   frozen = 61; r.checkScreenFrozen(); r.checkScreenFrozen();
-  check('a minute: said once, not at every call', said.filter(l => l.startsWith('Screen is frozen, times 1')).length === 1, said.join(' | '));
+  check('a minute: said once, not at every call', said.filter(l => l.startsWith('[Rerouter][INFO] Screen is frozen, times 1')).length === 1, said.join(' | '));
   frozen = 5 * 60 + 5; r.checkScreenFrozen();
   check('minutes count up', /times 5$/.test(said[said.length - 1]) && stops === 0, said[said.length - 1]);
   frozen = 0; r.checkScreenFrozen();
@@ -86,6 +87,7 @@ try {
   r.screen = { isTrackingStill: () => false, getCvtDevScreenshot: () => { own++; return { pic: showing }; } };
   r.stopEmulator = () => { legacyStops++; };
   r.screenFrozenTimes = 0; r.lastScreenshotImage = null; r.lastCheckScreenFrozenTime = 0;
+  overrideConsole.setLogLevel('DEBUG'); // the score is a DEBUG line
   said.length = 0; showing = 'A';
   const minute = () => { now += 61000; r.checkScreenFrozen(); };
   r.checkScreenFrozen();
@@ -93,9 +95,9 @@ try {
   now += 30000; r.checkScreenFrozen();
   check('off: not again before a minute', own === 1, String(own));
   minute();
-  check('off: a minute later one more, compared, and the score is said', own === 2 && said.some(l => l.startsWith('checkScreenFrozen: score: 1')) && said.some(l => l === 'Screen is frozen, times 1'), said.join(' | '));
+  check('off: a minute later one more, compared, and the score is said', own === 2 && said.some(l => l.startsWith('[Rerouter][DEBUG] checkScreenFrozen: score: 1')) && said.some(l => l === '[Rerouter][INFO] Screen is frozen, times 1'), said.join(' | '));
   showing = 'B'; minute();
-  check('off: a change starts over', said[said.length - 1].startsWith('checkScreenFrozen: score: 0.2') && r.screenFrozenTimes === 0, said[said.length - 1]);
+  check('off: a change starts over', said[said.length - 1].startsWith('[Rerouter][DEBUG] checkScreenFrozen: score: 0.2') && r.screenFrozenTimes === 0, said[said.length - 1]);
   for (let i = 0; i < 9; i++) { minute(); }
   check('off: 9 minutes of the same screen are not enough', legacyStops === 0 && r.screenFrozenTimes === 9, `${legacyStops} ${r.screenFrozenTimes}`);
   minute();

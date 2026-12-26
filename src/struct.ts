@@ -233,6 +233,7 @@ export interface RerouterConfig {
   logger: {
     overrideGlobalConsole: boolean; // if true, this will override global console among all modules
     timezoneOffsetHour: number | undefined;
+    // the rerouter's own lines follow it always, the console of the script when overrideGlobalConsole is true (console.log counts as INFO)
     logLevel: 'ERROR' | 'WARN' | 'INFO' | 'DEBUG' | 'TRACE' | 'ALL';
   };
   conflictRoutesHandler?: ConflictRoutesHandler;
