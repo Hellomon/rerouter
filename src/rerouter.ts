@@ -1388,5 +1388,3 @@ export class Rerouter {
 //   },
 // }) as any as Rerouter;
 export const rerouter = Rerouter.getInstance();
-// read at every line, not once in start(): the level counts for what is called before start() too
-overrideConsole.setLogLevel(() => rerouter.rerouterConfig.logger.logLevel);

@@ -1,8 +1,9 @@
 import { overrideConsole } from '../src/overrides';
+import { DEFAULT_REROUTER_CONFIG } from '../src/defaults';
 
 // FIXME: should use a test framework
 function testErrorLevel() {
-  overrideConsole.setLogLevel('ERROR');
+  DEFAULT_REROUTER_CONFIG.logger.logLevel = 'ERROR';
 
   overrideConsole.error('error');
   // no output below
@@ -14,7 +15,7 @@ function testErrorLevel() {
 }
 
 function testInfoLevel() {
-  overrideConsole.setLogLevel('INFO');
+  DEFAULT_REROUTER_CONFIG.logger.logLevel = 'INFO';
 
   overrideConsole.error('error');
   overrideConsole.warn('warn');
@@ -27,7 +28,7 @@ function testInfoLevel() {
 }
 
 function testAllLevel() {
-  overrideConsole.setLogLevel('ALL');
+  DEFAULT_REROUTER_CONFIG.logger.logLevel = 'ALL';
 
   // all output below
   overrideConsole.error('error');
@@ -39,7 +40,7 @@ function testAllLevel() {
 }
 
 function testOverrideConsole() {
-  overrideConsole.setLogLevel('ALL');
+  DEFAULT_REROUTER_CONFIG.logger.logLevel = 'ALL';
   overrideConsole.doOverrideGlobalConsole(false);
   console.error('error');
   overrideConsole.doOverrideGlobalConsole(true);

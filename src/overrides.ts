@@ -1,4 +1,5 @@
 import { Utils } from './utils';
+import { DEFAULT_REROUTER_CONFIG } from './defaults';
 
 const originConsole = (console as any)._override
   ? {
@@ -38,7 +39,6 @@ const logLevels: Record<LogLevel, number> = {
  */
 export const overrideConsole: typeof originConsole & {
   timezoneOffsetHour: number | undefined;
-  logLevel: LogLevel | (() => LogLevel);
 
   /**
    * @description for print human-readable time, set timezone offset in hour
@@ -47,19 +47,12 @@ export const overrideConsole: typeof originConsole & {
   setTimezoneOffsetHour: (timezoneOffsetHour: number | undefined) => void;
 
   /**
-   * @description set log level
-   * @param level log level: 'ERROR' | 'WARN' | 'INFO' | 'DEBUG' | 'TRACE' | 'ALL', or a function that gives it, asked at every line
-   */
-  setLogLevel: (level: LogLevel | (() => LogLevel)) => void;
-
-  /**
    * @description override global console among all modules
    * @param isOverride true to override, false to restore
    */
   doOverrideGlobalConsole: (isOverride: boolean) => void;
 } = {
   timezoneOffsetHour: 8, // taipei timezone
-  logLevel: 'INFO',
 
   doOverrideGlobalConsole: (isOverride: boolean) => {
     const c = console as any;
@@ -104,9 +97,6 @@ export const overrideConsole: typeof originConsole & {
   setTimezoneOffsetHour: (timezoneOffsetHour: number | undefined) => {
     overrideConsole.timezoneOffsetHour = timezoneOffsetHour;
   },
-  setLogLevel: (level: LogLevel | (() => LogLevel)) => {
-    overrideConsole.logLevel = level;
-  },
 
   // override log related method. console.log is INFO, so that what the scripts write is shown at INFO
   error: logFactory('ERROR', 'red'),
@@ -135,8 +125,7 @@ function logFactory(level: LogLevel, color: keyof typeof colors) {
 }
 
 export function isEnable(level: LogLevel) {
-  const current = overrideConsole.logLevel;
-  return logLevels[typeof current === 'function' ? current() : current] >= logLevels[level];
+  return logLevels[DEFAULT_REROUTER_CONFIG.logger.logLevel] >= logLevels[level]; // the object that rerouter.rerouterConfig is
 }
 
 function getHeader(level: LogLevel, color: keyof typeof colors) {
