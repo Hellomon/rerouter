@@ -1299,7 +1299,7 @@ export class Rerouter {
     this.lastScreenshotImage = currentImage;
 
     if (this.screenFrozenTimes >= 10) {
-      console.log(`Screen is frozen for more than 10 times (minutes), restarting app... ${this.screenFrozenTimes}`);
+      console.log(`Screen is frozen for more than 10 times (minutes), restarting emulator... ${this.screenFrozenTimes}`);
       releaseImage(this.lastScreenshotImage);
       this.sendLog('Rerouter', 'info', 'ScreenFrozen', 'Screen is frozen for more than 10 times (minutes), restarting emulator...');
       this.stopEmulator('screen-frozen');
@@ -1316,7 +1316,7 @@ export class Rerouter {
     }
 
     if (this.screenFrozenTimes >= 10) {
-      console.log(`Screen is frozen for more than 10 times (minutes), restarting app... ${this.screenFrozenTimes}`);
+      console.log(`Screen is frozen for more than 10 times (minutes), restarting emulator... ${this.screenFrozenTimes}`);
       this.sendLog('Rerouter', 'info', 'ScreenFrozen', 'Screen is frozen for more than 10 times (minutes), restarting emulator...');
       this.stopEmulator('screen-frozen');
     }
