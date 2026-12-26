@@ -1,9 +1,26 @@
-import { RerouterConfig, RouteConfig, ScreenConfig, TaskConfig, Task, RouteContext, Page, GroupPage, ConfigValue, GameStatus, EventName, XY } from './struct';
+import {
+  RerouterConfig,
+  RouteConfig,
+  ScreenConfig,
+  TaskConfig,
+  Task,
+  RouteContext,
+  Page,
+  GroupPage,
+  ConfigValue,
+  GameStatus,
+  EventName,
+  XY,
+  Icon,
+  IconHit,
+  FindIconOptions,
+} from './struct';
+import { findIconsInImage, releaseLoadedIcons } from './icon';
 import { Screen } from './screen';
 import { Utils } from './utils';
 import { updateGameStatus as xrUpdateGameStatus, sendActivityLog as xrSendActivityLog, sendLog as xrSendLog } from './xr';
 
-import { overrideConsole } from './overrides';
+import { overrideConsole, isEnable } from './overrides';
 import { console } from './console';
 import { setEventRouteProvider, setEventTaskProvider, writeEvent } from './eventLog';
 import { DEFAULT_REROUTER_CONFIG, DEFAULT_SCREEN_CONFIG, DEFAULT_CONFIG_VALUE, defaultHandleConflictRoutes } from './defaults';
@@ -230,7 +247,12 @@ export class Rerouter {
     console.log(`Rerouter started ...`);
     // task controller
     this.running = true;
-    this.startTaskLoop();
+    try {
+      this.startTaskLoop();
+    } finally {
+      // here and not in stop(): stop() can be called while an action is still using a picture
+      releaseLoadedIcons();
+    }
     console.log(`Rerouter stopped ...`);
   }
 
@@ -407,6 +429,29 @@ export class Rerouter {
     } else {
       const pages = this.isMatchGroupPageImpl(image, page, this.defaultConfig.GroupPageThres, this.debug);
       return pages.length > 0;
+    }
+  }
+
+  /** The best place of an icon on the screen, undefined when it is not there. See findIcons. */
+  public findIcon(icon: Icon, options: FindIconOptions = {}): IconHit | undefined {
+    return this.findIcons(icon, options)[0];
+  }
+
+  /**
+   * Every place of an icon on the screen, the best first; empty when it is not there. For things that move or have no fixed place (a Page is for what has one).
+   * The middle of the icon (x, y) and the place to tap (tap) are always the ones of the whole screen, in the development size.
+   * With `debug` on and `logger.logLevel` at DEBUG, the best score is logged when nothing is found: a little under the threshold is a threshold that is too high.
+   */
+  public findIcons(icon: Icon, options: FindIconOptions = {}): IconHit[] {
+    const image = options.image ?? this.screen.getCvtDevScreenshot();
+    try {
+      const thres = options.thres ?? icon.thres;
+      const onMiss = this.debug && isEnable('DEBUG') ? (score: number) => console.debug(`findIcons: no ${icon.name}, best score ${score.toFixed(3)} (thres ${thres})`) : undefined;
+      return findIconsInImage(image, icon, options, onMiss);
+    } finally {
+      if (options.image === undefined) {
+        releaseImage(image);
+      }
     }
   }
 
