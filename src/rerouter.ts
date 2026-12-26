@@ -12,7 +12,6 @@ import 'core-js/es/array/find-index';
 
 // singleton class
 export class Rerouter {
-  public debug: boolean = true; // false hides the DEBUG lines of the rerouter whatever logger.logLevel is
   public defaultConfig: ConfigValue = DEFAULT_CONFIG_VALUE;
   public rerouterConfig: RerouterConfig = DEFAULT_REROUTER_CONFIG;
   public screenConfig: ScreenConfig = DEFAULT_SCREEN_CONFIG;
@@ -72,6 +71,15 @@ export class Rerouter {
     // rerouterContainer.instance = new Rerouter();
     // @ts-ignore included 'core-js/es/object/assign'
     Object.assign(this, new Rerouter());
+    this.debug = true; // not a field, Object.assign does not reset it
+  }
+
+  /** false hides the DEBUG lines of the rerouter whatever logger.logLevel is */
+  public get debug(): boolean {
+    return rerouterLog.debugEnabled;
+  }
+  public set debug(enabled: boolean) {
+    rerouterLog.debugEnabled = enabled;
   }
 
   /**
@@ -94,7 +102,7 @@ export class Rerouter {
     this.screenConfig.deviceHeight = this.screenConfig.deviceHeight || dHeight;
     this.screenConfig.screenWidth = this.screenConfig.screenWidth || dWidth;
     this.screenConfig.screenHeight = this.screenConfig.screenHeight || dHeight;
-    this.logDebug(true, `screenWidth: ${this.screenConfig.screenWidth}, screenHeight: ${this.screenConfig.screenHeight}`);
+    rerouterLog.debug(`screenWidth: ${this.screenConfig.screenWidth}, screenHeight: ${this.screenConfig.screenHeight}`);
     (this.screenConfig as any).logScreenshotFolder = this.rerouterConfig.deviceId; // Type assertion to bypass readonly restriction
 
     // new screen if screen config changed
@@ -265,7 +273,7 @@ export class Rerouter {
       attempts++;
 
       if (infiniteRetry && attempts > 0 && attempts % 5 === 0) {
-        this.logDebug(true, `startApp: still trying after ${attempts} attempts...`);
+        rerouterLog.debug(`startApp: still trying after ${attempts} attempts...`);
       }
     }
 
@@ -300,7 +308,7 @@ export class Rerouter {
       attempts++;
 
       if (infiniteRetry && !isStopped && attempts % 5 === 0) {
-        this.logDebug(true, `stopApp: still trying after ${attempts} attempts...`);
+        rerouterLog.debug(`stopApp: still trying after ${attempts} attempts...`);
       }
     } while (!isStopped && (infiniteRetry || attempts < maxRetries));
 
@@ -483,7 +491,7 @@ export class Rerouter {
         matchedNames.push(match.name);
       }
     });
-    this.logDebug(true, `current match: `, matchedNames);
+    rerouterLog.debug(`current match: `, matchedNames);
     releaseImage(image);
     return matchedNames;
   }
@@ -536,7 +544,7 @@ export class Rerouter {
       const now = Date.now();
       const isTaskRunFirstTime = task.lastRunTime === 0;
       if (now - task.lastRunTime <= task.config.minRoundInterval && !isTaskRunFirstTime) {
-        this.logDebug(true, `Task: ${task.name} during: ${now - task.lastRunTime} <= minRoundInterval, skip`);
+        rerouterLog.debug(`Task: ${task.name} during: ${now - task.lastRunTime} <= minRoundInterval, skip`);
         Utils.sleep(this.rerouterConfig.taskDelay);
         continue;
       }
@@ -551,7 +559,7 @@ export class Rerouter {
       // Execute global beforeTask callback if defined
       let globalSkipRoute = false;
       if (this.globalBeforeTaskAction !== null) {
-        this.logDebug(true, `Global beforeTask executing for task: ${task.name}`);
+        rerouterLog.debug(`Global beforeTask executing for task: ${task.name}`);
         try {
           if (this.globalBeforeTaskAction(task) === 'skipRouteLoop') {
             globalSkipRoute = true;
@@ -565,7 +573,7 @@ export class Rerouter {
         rerouterLog.info(`Task: ${task.name} run ${task.runTimes}`);
         let skipRoute = globalSkipRoute;
         if (task.config.beforeTask !== null) {
-          this.logDebug(true, `Task: ${task.name} run ${task.runTimes} do beforeTask()`);
+          rerouterLog.debug(`Task: ${task.name} run ${task.runTimes} do beforeTask()`);
           if (task.config.beforeTask(task) === 'skipRouteLoop') {
             skipRoute = true;
           }
@@ -578,7 +586,7 @@ export class Rerouter {
         }
 
         if (task.config.afterTask !== null) {
-          this.logDebug(true, `Task: ${task.name} run ${task.runTimes} do afterTask()`);
+          rerouterLog.debug(`Task: ${task.name} run ${task.runTimes} do afterTask()`);
           task.config.afterTask(task);
         }
 
@@ -593,7 +601,7 @@ export class Rerouter {
 
       // Execute global afterTask callback if defined
       if (this.globalAfterTaskAction !== null) {
-        this.logDebug(true, `Global afterTask executing for task: ${task.name}`);
+        rerouterLog.debug(`Global afterTask executing for task: ${task.name}`);
         try {
           this.globalAfterTaskAction(task);
         } catch (error) {
@@ -757,7 +765,9 @@ export class Rerouter {
     try {
       // Execute global beforeRoute callback if defined
       if (this.globalBeforeRouteAction !== null) {
-        this.logDebug(route.debug, `Global beforeRoute executing for route: ${route.path}`);
+        if (route.debug) {
+          rerouterLog.debug(`Global beforeRoute executing for route: ${route.path}`);
+        }
         try {
           this.globalBeforeRouteAction(context, image, matchedPages);
         } catch (error) {
@@ -767,7 +777,9 @@ export class Rerouter {
 
       // Execute beforeRoute callback if defined
       if (route.beforeRoute !== null) {
-        this.logDebug(route.debug, `Route: ${route.path} executing beforeRoute callback`);
+        if (route.debug) {
+          rerouterLog.debug(`Route: ${route.path} executing beforeRoute callback`);
+        }
         try {
           route.beforeRoute(context, image, matchedPages);
         } catch (error) {
@@ -800,7 +812,9 @@ export class Rerouter {
 
       // Execute afterRoute callback if defined
       if (route.afterRoute !== null) {
-        this.logDebug(route.debug, `Route: ${route.path} executing afterRoute callback`);
+        if (route.debug) {
+          rerouterLog.debug(`Route: ${route.path} executing afterRoute callback`);
+        }
         try {
           route.afterRoute(context, image, matchedPages);
         } catch (error) {
@@ -810,7 +824,9 @@ export class Rerouter {
 
       // Execute global afterRoute callback if defined
       if (this.globalAfterRouteAction !== null) {
-        this.logDebug(route.debug, `Global afterRoute executing for route: ${route.path}`);
+        if (route.debug) {
+          rerouterLog.debug(`Global afterRoute executing for route: ${route.path}`);
+        }
         try {
           this.globalAfterRouteAction(context, image, matchedPages);
         } catch (error) {
@@ -846,11 +862,12 @@ export class Rerouter {
 
       const { isMatched, matchedPages } = this.isMatchRouteImpl(image, rotation, route, taskName);
       if (isMatched) {
-        this.logDebug(
-          route.debug,
-          'current match:',
-          matchedPages.map(p => p.name)
-        );
+        if (route.debug) {
+          rerouterLog.debug(
+            'current match:',
+            matchedPages.map(p => p.name)
+          );
+        }
 
         // First match found - set as current highest priority
         if (currentHighestPriority === null) {
@@ -926,7 +943,9 @@ export class Rerouter {
   } {
     // check rotation
     if (route.rotation !== rotation) {
-      this.logDebug(route.debug, `findMatchedRoute ${route.path} not match rotation, skip`);
+      if (route.debug) {
+        rerouterLog.debug(`findMatchedRoute ${route.path} not match rotation, skip`);
+      }
       return { isMatched: false, matchedPages: [] };
     }
     let isMatched = false;
@@ -950,9 +969,13 @@ export class Rerouter {
     // check route.isMatch function
     if (!isMatched && route.customMatch !== null) {
       isMatched = route.customMatch(taskName, image);
-      this.logDebug(route.debug, `findMatchedRoute ${route.path} isMatch() => ${isMatched}`);
+      if (route.debug) {
+        rerouterLog.debug(`findMatchedRoute ${route.path} isMatch() => ${isMatched}`);
+      }
     }
-    this.logDebug(route.debug, `findMatchedRoute ${route.path} match: ${isMatched}, firstPage: ${matchedPages[0]?.name}`);
+    if (route.debug) {
+      rerouterLog.debug(`findMatchedRoute ${route.path} match: ${isMatched}, firstPage: ${matchedPages[0]?.name}`);
+    }
 
     return {
       isMatched,
@@ -963,7 +986,9 @@ export class Rerouter {
   private isMatchPageImpl(image: Image, page: Page, parentThres: number, debug: boolean): boolean {
     const pageThres = page.thres;
     let isSame = true;
-    this.logDebug(debug, `checkMatchPage[${page.name}]`);
+    if (debug) {
+      rerouterLog.debug(`checkMatchPage[${page.name}]`);
+    }
 
     for (let i = 0; isSame && i < page.points.length; i++) {
       const point = page.points[i];
@@ -974,16 +999,19 @@ export class Rerouter {
       const isPointColorMatch = score >= thres === shouldMatch;
       if (!isPointColorMatch) {
         isSame = false;
-        this.logDebug(
-          debug,
-          `point[${i}] match false: score: ${score}, thres: ${thres}\n`,
-          `expect: ${Utils.formatXYRGB(point)}\n`,
-          `   get: ${Utils.formatXYRGB({ ...color, x: point.x, y: point.y })}`
-        );
+        if (debug) {
+          rerouterLog.debug(
+            `point[${i}] match false: score: ${score}, thres: ${thres}\n`,
+            `expect: ${Utils.formatXYRGB(point)}\n`,
+            `   get: ${Utils.formatXYRGB({ ...color, x: point.x, y: point.y })}`
+          );
+        }
       }
     }
 
-    this.logDebug(debug, `checkMatchPage[${page.name}][match: ${isSame}]`);
+    if (debug) {
+      rerouterLog.debug(`checkMatchPage[${page.name}][match: ${isSame}]`);
+    }
     return isSame;
   }
 
@@ -995,7 +1023,9 @@ export class Rerouter {
     for (let i = 0; i < groupPage.pages.length; i++) {
       const page = groupPage.pages[i];
       const isPageMatch = this.isMatchPageImpl(image, page, thres, debug);
-      this.logDebug(debug, `checkMatchGroupPage: ${groupPage.name}, page[${i}]: ${page.name} match: ${isPageMatch}`);
+      if (debug) {
+        rerouterLog.debug(`checkMatchGroupPage: ${groupPage.name}, page[${i}]: ${page.name} match: ${isPageMatch}`);
+      }
 
       if (isPageMatch) {
         matchedPages.push(page);
@@ -1012,13 +1042,6 @@ export class Rerouter {
     }
 
     return matchedPages;
-  }
-
-  /** a DEBUG line. on: the debug of the route the line is about, so that one route can be looked at alone */
-  private logDebug(on: boolean, ...args: any[]): void {
-    if (on && this.debug) {
-      rerouterLog.debug(...args);
-    }
   }
 
   /** the `unknown` event of a step, the screen kept at the moments of a long stretch, and the odd of it. A screen that keeps changing (a fight) is told as it is and not kept. */
@@ -1279,7 +1302,7 @@ export class Rerouter {
 
     const currentImage = this.screen.getCvtDevScreenshot();
     const score = getIdentityScore(currentImage, this.lastScreenshotImage);
-    this.logDebug(true, `checkScreenFrozen: score: ${score}`);
+    rerouterLog.debug(`checkScreenFrozen: score: ${score}`);
     if (score > 0.999) {
       this.screenFrozenTimes++;
       rerouterLog.info(`Screen is frozen, times ${this.screenFrozenTimes}`);

@@ -135,25 +135,27 @@ function logFactory(level: LogLevel, color: keyof typeof colors) {
 }
 
 /**
- * The log of the rerouter itself. It follows logger.logLevel whether the global console is overridden or not:
- * overridden, a line has the time and the level like every other line; not overridden, it is a plain console.log line.
+ * The log of the rerouter itself: the only way the rerouter writes a line. It follows logger.logLevel whether the global console is overridden or not.
  */
 export const rerouterLog = {
-  error: ownLogFactory('ERROR', 'error'),
-  warn: ownLogFactory('WARN', 'warn'),
-  info: ownLogFactory('INFO', 'info'),
-  debug: ownLogFactory('DEBUG', 'debug'),
+  debugEnabled: true, // rerouter.debug
+  error: (...args: any[]) => ownLog('ERROR', overrideConsole.error, args),
+  warn: (...args: any[]) => ownLog('WARN', overrideConsole.warn, args),
+  info: (...args: any[]) => ownLog('INFO', overrideConsole.info, args),
+  debug: (...args: any[]) => {
+    if (rerouterLog.debugEnabled) {
+      ownLog('DEBUG', overrideConsole.debug, args);
+    }
+  },
 };
 
-function ownLogFactory(level: LogLevel, method: 'error' | 'warn' | 'info' | 'debug') {
-  return (...args: any[]) => {
-    if (!isEnable(level)) return;
-    if ((console as any)._override) {
-      overrideConsole[method]('[Rerouter]', ...args);
-    } else {
-      console.log(`[Rerouter][${level}]`, ...args);
-    }
-  };
+function ownLog(level: LogLevel, write: (...args: any[]) => void, args: any[]): void {
+  if (!isEnable(level)) return;
+  if ((console as any)._override) {
+    write('[Rerouter]', ...args); // the time and the level are in the header
+  } else {
+    console.log(`[Rerouter][${level}]`, ...args);
+  }
 }
 
 function isEnable(level: LogLevel) {

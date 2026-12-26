@@ -60,6 +60,10 @@ check('the default conflict handler is quiet at ERROR', conflict().length === 0)
 overrideConsole.setLogLevel('INFO');
 check('and tells at INFO', conflict()[0] === '[Rerouter][INFO] try handle conflict', printed[0]);
 
+rerouter.debug = false;
+rerouter.reset();
+check('reset() turns rerouter.debug on again', rerouter.debug === true);
+
 // start() without tasks: the console of the script stays as it was
 const scriptLog = console.log;
 rerouter.reset();
