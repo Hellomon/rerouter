@@ -1,7 +1,6 @@
 import { Screen } from '../src/screen';
 import { DEFAULT_REROUTER_CONFIG, DEFAULT_SCREEN_CONFIG } from '../src/defaults';
 import { rerouter } from '../src/rerouter';
-import { overrideConsole } from '../src/overrides';
 
 // FIXME: should use a test framework. Run: npx ts-node --transpile-only test/stillScreen.test.ts
 let failed = 0;
@@ -87,7 +86,7 @@ try {
   r.screen = { isTrackingStill: () => false, getCvtDevScreenshot: () => { own++; return { pic: showing }; } };
   r.stopEmulator = () => { legacyStops++; };
   r.screenFrozenTimes = 0; r.lastScreenshotImage = null; r.lastCheckScreenFrozenTime = 0;
-  overrideConsole.setLogLevel('DEBUG'); // the score is a DEBUG line
+  rerouter.rerouterConfig.logger.logLevel = 'DEBUG'; // the score is a DEBUG line
   said.length = 0; showing = 'A';
   const minute = () => { now += 61000; r.checkScreenFrozen(); };
   r.checkScreenFrozen();

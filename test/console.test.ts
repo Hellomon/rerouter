@@ -37,24 +37,33 @@ const routeOf = (debug: boolean) => r.wrapRouteConfigWithDefault({ path: '/home'
 const match = (debug: boolean) => lines(() => r.isMatchRouteImpl({}, 'horizontal', routeOf(debug), 'aTask'));
 const step = () => lines(() => r.doActionForRoute({ task: { name: 'aTask' }, matchTimes: 1, matchDuring: 5 }, {}, { ...routeOf(false), action: () => {} }, [page('home')], () => {}));
 
-check('the default level is INFO', DEFAULT_REROUTER_CONFIG.logger.logLevel === 'INFO' && overrideConsole.logLevel === 'INFO');
+check('the default level is INFO', DEFAULT_REROUTER_CONFIG.logger.logLevel === 'INFO');
 
 // not overridden
-overrideConsole.setLogLevel('INFO');
+r.rerouterConfig.logger.logLevel = 'INFO';
 let got = step();
 check('the line of a step has the route, the task and the pages', got[0] === '[Rerouter][INFO] handleMatchedRoute: /home, task: aTask, pages: [home], times: 1, during: 5', got[0]);
 check('no DEBUG line at INFO, even of a route with debug', match(true).length === 0);
-overrideConsole.setLogLevel('DEBUG');
+r.rerouterConfig.logger.logLevel = 'DEBUG';
 check('a route with debug tells how it is matched at DEBUG', match(true).some(l => l.indexOf('[Rerouter][DEBUG] checkMatchPage[home]') === 0), printed.join(' | '));
 check('a route without debug does not, at any level', match(false).length === 0);
 
-overrideConsole.setLogLevel('ERROR');
+r.rerouterConfig.logger.logLevel = 'ERROR';
 check('nothing of a step at ERROR', step().length === 0, printed.join(' | '));
 const conflict = () => lines(() => defaultHandleConflictRoutes({ isStrictMode: false, taskName: 'aTask', finishRound: () => {} } as any));
 g.keycode = () => {};
 check('the default conflict handler is quiet at ERROR', conflict().length === 0);
-overrideConsole.setLogLevel('INFO');
+r.rerouterConfig.logger.logLevel = 'INFO';
 check('and tells at INFO', conflict()[0] === '[Rerouter][INFO] try handle conflict', printed[0]);
+
+// what is called before start() follows the level of the config
+r.rerouterConfig.logger = { overrideGlobalConsole: true, timezoneOffsetHour: 8, logLevel: 'DEBUG' };
+check('before start(): isPageMatchImage tells how it is matched at DEBUG', lines(() => rerouter.isPageMatchImage(page('home'), {} as any)).some(l => l.indexOf('[Rerouter][DEBUG] checkMatchPage[home]') === 0), printed.join(' | '));
+r.rerouterConfig.logger.logLevel = 'INFO';
+check('before start(): and does not at INFO', lines(() => rerouter.isPageMatchImage(page('home'), {} as any)).length === 0);
+rerouter.reset();
+r.rerouterConfig.logger.logLevel = 'ERROR';
+check('start() without tasks is quiet at ERROR', lines(() => rerouter.start('com.example.game')).length === 0, printed.join(' | '));
 
 // start() without tasks: the console of the script stays as it was
 const scriptLog = console.log;
@@ -65,7 +74,7 @@ check('start() without tasks warns', got.length === 1 && got[0].indexOf('[Rerout
 check('and does not leave the console overridden', console.log === scriptLog && !(console as any)._override);
 
 // overridden
-overrideConsole.setLogLevel('INFO');
+r.rerouterConfig.logger.logLevel = 'INFO';
 overrideConsole.doOverrideGlobalConsole(true);
 got = step();
 check('overridden: the step has the time and the level', got.length === 1 && /^\[[^\]]+\]\[INFO\] \[Rerouter\] handleMatchedRoute: \/home, task: aTask, /.test(got[0]), got.join(' | '));

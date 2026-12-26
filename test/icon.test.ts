@@ -1,7 +1,6 @@
 import '../index';
 import { rerouter } from '../src/rerouter';
 import { Icon } from '../src/struct';
-import { overrideConsole } from '../src/overrides';
 
 // findIcon / findIcons with a device that is made up: an image is { w, h, hits }, findImages gives the corners in `hits` that are in it.
 // The things that otto does not have are taken away (see otto.test.ts).
@@ -104,9 +103,9 @@ try {
   lines = [];
   check('not found is undefined', rerouter.findIcon(icon, { image: screen }) === undefined, true);
   check('and says nothing', lines.length, 0);
-  overrideConsole.setLogLevel('DEBUG');
+  rerouter.rerouterConfig.logger.logLevel = 'DEBUG';
   rerouter.findIcon(icon, { image: screen });
-  overrideConsole.setLogLevel('INFO');
+  rerouter.rerouterConfig.logger.logLevel = 'INFO';
   check('at DEBUG it says the best score', lines.length === 1 && /no gift, best score 0\.880 \(thres 0\.9\)/.test(lines[0]), true);
 
   check('an icon without a picture is nowhere', rerouter.findIcons(new Icon('empty', ''), { image: screen }), []);
