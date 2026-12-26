@@ -56,7 +56,6 @@ try {
   (Array as any).from = undefined;
   console.log = (...args: any[]) => { lines.push(args.join(' ')); };
 
-  rerouter.debug = false;
   rerouter.screenConfig.devWidth = 360;
   rerouter.screenConfig.devHeight = 640;
   const screen = { kind: 'route', w: 360, h: 640, ox: 0, oy: 0 };
@@ -105,21 +104,16 @@ try {
   lines = [];
   check('not found is undefined', rerouter.findIcon(icon, { image: screen }) === undefined, true);
   check('and says nothing', lines.length, 0);
-  rerouter.debug = true;
-  rerouter.findIcon(icon, { image: screen });
-  check('nor with debug, when the level is INFO', lines.length, 0);
   overrideConsole.setLogLevel('DEBUG');
   rerouter.findIcon(icon, { image: screen });
   overrideConsole.setLogLevel('INFO');
-  rerouter.debug = false;
-  check('with debug it says the best score', lines.length === 1 && /no gift, best score 0\.880 \(thres 0\.9\)/.test(lines[0]), true);
+  check('at DEBUG it says the best score', lines.length === 1 && /no gift, best score 0\.880 \(thres 0\.9\)/.test(lines[0]), true);
 
   check('an icon without a picture is nowhere', rerouter.findIcons(new Icon('empty', ''), { image: screen }), []);
 
   // the pictures are released when the script stops, also after a reset, and loaded again after it
   corners = [{ x: 50, y: 60, score: 0.99 }];
   rerouter.reset();
-  rerouter.debug = false;
   rerouter.rerouterConfig.logger.overrideGlobalConsole = false;
   let during: any;
   rerouter.addTask({

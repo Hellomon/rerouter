@@ -55,7 +55,7 @@ export type RouteImageFolderTestOptions = {
   screenshotsPath: string;
   // Screen rotation used for matching
   rotation?: 'horizontal' | 'vertical';
-  // Enable rerouter debug prints
+  // Print the DEBUG lines of the rerouter (how a page is matched: only of the routes with `debug: true`)
   debug?: boolean;
   // Where to write an aggregated error log; default /tmp/errorLog.txt, set null to disable writing
   writeErrorLogPath?: string | null;
@@ -75,7 +75,6 @@ export function runRouteImageFolderTest(options: RouteImageFolderTestOptions): v
 
   // Allow tests to re-run cleanly
   rerouter.reset();
-  rerouter.debug = !!debug;
   overrideConsole.setLogLevel(debug ? 'DEBUG' : 'INFO');
 
   // Execute route setup (synchronously expected)

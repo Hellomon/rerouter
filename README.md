@@ -56,4 +56,4 @@ rerouter.addRoute({
 - `x`, `y` (the middle of the icon) and `tap` are always the ones of the whole screen, also with `rect`.
 - Options: `image` (the image of the action; without it a screenshot is taken and released), `rect` (search only there), `thres`, `max` (10).
 - The picture of an icon is loaded by its first search and released when Rerouter stops.
-- With `rerouter.debug` on and `logger.logLevel` at `DEBUG`, the best score is logged when nothing is found.
+- With `logger.logLevel` at `DEBUG`, the best score is logged when nothing is found.

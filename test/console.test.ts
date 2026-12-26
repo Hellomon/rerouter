@@ -47,10 +47,6 @@ check('no DEBUG line at INFO, even of a route with debug', match(true).length ==
 overrideConsole.setLogLevel('DEBUG');
 check('a route with debug tells how it is matched at DEBUG', match(true).some(l => l.indexOf('[Rerouter][DEBUG] checkMatchPage[home]') === 0), printed.join(' | '));
 check('a route without debug does not, at any level', match(false).length === 0);
-overrideConsole.setLogLevel('ALL');
-rerouter.debug = false;
-check('rerouter.debug = false hides the DEBUG lines at ALL too', match(true).length === 0);
-rerouter.debug = true;
 
 overrideConsole.setLogLevel('ERROR');
 check('nothing of a step at ERROR', step().length === 0, printed.join(' | '));
@@ -59,10 +55,6 @@ g.keycode = () => {};
 check('the default conflict handler is quiet at ERROR', conflict().length === 0);
 overrideConsole.setLogLevel('INFO');
 check('and tells at INFO', conflict()[0] === '[Rerouter][INFO] try handle conflict', printed[0]);
-
-rerouter.debug = false;
-rerouter.reset();
-check('reset() turns rerouter.debug on again', rerouter.debug === true);
 
 // start() without tasks: the console of the script stays as it was
 const scriptLog = console.log;

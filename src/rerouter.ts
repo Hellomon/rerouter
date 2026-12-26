@@ -89,15 +89,6 @@ export class Rerouter {
     // rerouterContainer.instance = new Rerouter();
     // @ts-ignore included 'core-js/es/object/assign'
     Object.assign(this, new Rerouter());
-    this.debug = true; // not a field, Object.assign does not reset it
-  }
-
-  /** false hides the DEBUG lines of the rerouter whatever logger.logLevel is */
-  public get debug(): boolean {
-    return console.debugEnabled;
-  }
-  public set debug(enabled: boolean) {
-    console.debugEnabled = enabled;
   }
 
   /**
@@ -425,9 +416,9 @@ export class Rerouter {
       page = p;
     }
     if (page instanceof Page) {
-      return this.isMatchPageImpl(image, page, this.defaultConfig.PageThres, this.debug);
+      return this.isMatchPageImpl(image, page, this.defaultConfig.PageThres, true);
     } else {
-      const pages = this.isMatchGroupPageImpl(image, page, this.defaultConfig.GroupPageThres, this.debug);
+      const pages = this.isMatchGroupPageImpl(image, page, this.defaultConfig.GroupPageThres, true);
       return pages.length > 0;
     }
   }
@@ -440,13 +431,13 @@ export class Rerouter {
   /**
    * Every place of an icon on the screen, the best first; empty when it is not there. For things that move or have no fixed place (a Page is for what has one).
    * The middle of the icon (x, y) and the place to tap (tap) are always the ones of the whole screen, in the development size.
-   * With `debug` on and `logger.logLevel` at DEBUG, the best score is logged when nothing is found: a little under the threshold is a threshold that is too high.
+   * With `logger.logLevel` at DEBUG, the best score is logged when nothing is found: a little under the threshold is a threshold that is too high.
    */
   public findIcons(icon: Icon, options: FindIconOptions = {}): IconHit[] {
     const image = options.image ?? this.screen.getCvtDevScreenshot();
     try {
       const thres = options.thres ?? icon.thres;
-      const onMiss = this.debug && isEnable('DEBUG') ? (score: number) => console.debug(`findIcons: no ${icon.name}, best score ${score.toFixed(3)} (thres ${thres})`) : undefined;
+      const onMiss = isEnable('DEBUG') ? (score: number) => console.debug(`findIcons: no ${icon.name}, best score ${score.toFixed(3)} (thres ${thres})`) : undefined;
       return findIconsInImage(image, icon, options, onMiss);
     } finally {
       if (options.image === undefined) {
@@ -468,7 +459,7 @@ export class Rerouter {
 
     for (let i = 0; i < groupPage.pages.length; i++) {
       const page = groupPage.pages[i];
-      const isPageMatch = this.isMatchPageImpl(image, page, thres, this.debug);
+      const isPageMatch = this.isMatchPageImpl(image, page, thres, true);
 
       if (isPageMatch) {
         pages.push(page);
@@ -531,8 +522,8 @@ export class Rerouter {
     this.routes.forEach(route => {
       const match = route.match;
       if (
-        (match instanceof Page && this.isMatchPageImpl(image, match, this.defaultConfig.PageThres, this.debug)) ||
-        (match instanceof GroupPage && this.isMatchGroupPageImpl(image, match, this.defaultConfig.PageThres, this.debug).length > 0)
+        (match instanceof Page && this.isMatchPageImpl(image, match, this.defaultConfig.PageThres, false)) ||
+        (match instanceof GroupPage && this.isMatchGroupPageImpl(image, match, this.defaultConfig.PageThres, false).length > 0)
       ) {
         matchedNames.push(match.name);
       }

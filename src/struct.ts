@@ -154,7 +154,7 @@ export interface RouteConfig {
   beforeActionDelay?: number;
   afterActionDelay?: number;
   priority?: number;
-  debug?: boolean;
+  debug?: boolean; // tell how this route is matched, when logger.logLevel is DEBUG
   /**
    * Callback function executed before this specific route's action.
    * Called when a route matches and is about to execute its action.

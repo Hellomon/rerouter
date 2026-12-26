@@ -9,15 +9,10 @@ type Level = 'ERROR' | 'WARN' | 'INFO' | 'DEBUG';
  * whether the global console is overridden or not.
  */
 const rerouterConsole = {
-  debugEnabled: true, // rerouter.debug
   error: (...args: any[]) => write('ERROR', overrideConsole.error, args),
   warn: (...args: any[]) => write('WARN', overrideConsole.warn, args),
   log: (...args: any[]) => write('INFO', overrideConsole.log, args),
-  debug: (...args: any[]) => {
-    if (rerouterConsole.debugEnabled) {
-      write('DEBUG', overrideConsole.debug, args);
-    }
-  },
+  debug: (...args: any[]) => write('DEBUG', overrideConsole.debug, args),
 };
 
 function write(level: Level, overridden: (...args: any[]) => void, args: any[]): void {
