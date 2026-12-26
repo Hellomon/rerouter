@@ -95,7 +95,6 @@ export class Rerouter {
    * Recalculate some value like device width or height in screenConfig
    */
   private init(): void {
-    overrideConsole.setLogLevel(this.rerouterConfig.logger.logLevel);
     overrideConsole.setTimezoneOffsetHour(this.rerouterConfig.logger.timezoneOffsetHour);
     overrideConsole.doOverrideGlobalConsole(this.rerouterConfig.logger.overrideGlobalConsole);
 
@@ -1389,3 +1388,5 @@ export class Rerouter {
 //   },
 // }) as any as Rerouter;
 export const rerouter = Rerouter.getInstance();
+// read at every line, not once in start(): the level counts for what is called before start() too
+overrideConsole.setLogLevel(() => rerouter.rerouterConfig.logger.logLevel);

@@ -38,7 +38,7 @@ const logLevels: Record<LogLevel, number> = {
  */
 export const overrideConsole: typeof originConsole & {
   timezoneOffsetHour: number | undefined;
-  logLevel: LogLevel;
+  logLevel: LogLevel | (() => LogLevel);
 
   /**
    * @description for print human-readable time, set timezone offset in hour
@@ -48,9 +48,9 @@ export const overrideConsole: typeof originConsole & {
 
   /**
    * @description set log level
-   * @param level log level: 'ERROR' | 'WARN' | 'INFO' | 'DEBUG' | 'TRACE' | 'ALL'
+   * @param level log level: 'ERROR' | 'WARN' | 'INFO' | 'DEBUG' | 'TRACE' | 'ALL', or a function that gives it, asked at every line
    */
-  setLogLevel: (level: LogLevel) => void;
+  setLogLevel: (level: LogLevel | (() => LogLevel)) => void;
 
   /**
    * @description override global console among all modules
@@ -104,7 +104,7 @@ export const overrideConsole: typeof originConsole & {
   setTimezoneOffsetHour: (timezoneOffsetHour: number | undefined) => {
     overrideConsole.timezoneOffsetHour = timezoneOffsetHour;
   },
-  setLogLevel: (level: LogLevel) => {
+  setLogLevel: (level: LogLevel | (() => LogLevel)) => {
     overrideConsole.logLevel = level;
   },
 
@@ -135,7 +135,8 @@ function logFactory(level: LogLevel, color: keyof typeof colors) {
 }
 
 export function isEnable(level: LogLevel) {
-  return logLevels[overrideConsole.logLevel] >= logLevels[level];
+  const current = overrideConsole.logLevel;
+  return logLevels[typeof current === 'function' ? current() : current] >= logLevels[level];
 }
 
 function getHeader(level: LogLevel, color: keyof typeof colors) {
